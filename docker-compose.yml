@@ -60,8 +60,8 @@ services:
         }
     volumes:
       - ./wp_data:/var/www/html # [DODANO] Trwały zapis plików WP (wtyczki, motywy, uploady, wp-config.php)
-      - ./wp-content/themes/budspec:/var/www/html/wp-content/themes/budspec # foler na zewnątrz do eskportu i edycji
-      #-./wp-content/themes/mf-child:/var/www/html/wp-content/themes/mf-child # foler na zewnątrz do eskportu i edycji
-      - ./wp-content/mu-plugins:/var/www/html/wp-content/mu-plugins
+      - ./wp-content/themes/budspec:/var/www/html/wp-content/themes/budspec # folder na zewnątrz do eksportu i edycji
+      # - ./wp-content/themes/mf-child:/var/www/html/wp-content/themes/mf-child # archiwum MP2
+      - ./wp-content/mu-plugins:/var/www/html/wp-content/mu-plugins # wtyczka obowiązkowa do L7/L8
     depends_on:
       - db # [POPRAWIONO] Poprawne wcięcie YAML

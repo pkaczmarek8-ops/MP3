@@ -131,3 +131,43 @@ Blok statyczny zapisuje gotowy HTML bezpośrednio w treści strony w bazie danyc
 ## Użycie AI (MP2)
 - Narzędzie: Gemini.
 - Do czego użyte: pomoc w napisaniu plików `theme.json`, szablonów HTML, wzorców PHP, `functions.php`, plików bloku dynamicznego oraz wyłapaniu błędów składniowych / codespace / php, uporządkowanie readme
+
+---
+
+# Mini projekt 3 (MP3) — Sklep WooCommerce, hardening i audyt bezpieczeństwa
+
+## Środowisko i założenia
+Sklep firmy **Bud-Spec Usługi Budowlane** został zbudowany na bazie lokalnego środowiska Docker Compose (`docker-compose.yml`: `mariadb:10.11` + `wordpress:latest` na porcie `8080`) z WordPressem `7.2`, wtyczką **WooCommerce `11.4.2`** oraz własnym motywem blokowym **Bud-Spec (`0.1.3`)** z MP2.
+
+## L6 — Sklep internetowy WooCommerce
+Pełna dokumentacja znajduje się w pliku `mp3/l6-notatki-sklep.md`.
+- **Katalog i VAT:** 3 kategorie (`Narzędzia i materiały`, `Odzież i BHP`, `Poradniki i usługi`), 6 produktów (4 proste i 2 wariantowe: koszulka w 6 wariantach oraz rękawice w 3 wariantach z osobnymi SKU, cenami i stanami magazynu), ceny brutto w PLN oraz polskie stawki VAT `23%`, `8%` i `5%` rozbite na pozycje.
+- **Wysyłka i płatności:** strefa `Polska` z metodami Kurier (`19,67 zł` brutto), Odbiór osobisty (`0 zł`) i Darmowa wysyłka (od `200 zł`); płatności testowe: Za pobraniem i Przelew bankowy (z opisem edukacyjnym).
+- **Strony prawne:** Regulamin, Polityka prywatności i Prawo odstąpienia od umowy (z wzorem formularza) — podpięte w stopce (`wp-content/themes/budspec/parts/footer.html`) i w ustawieniach sklepu.
+- **Rozszerzenia (B1–B3):** kupon `REMONT10` (-10% na `Narzędzia i materiały`, limit 1 na klienta) + cena promocyjna z datą zakończenia i analiza dyrektywy Omnibus; tabela porównawcza WooCommerce vs PrestaShop 9 z uzasadnieniem wyboru; test dostępności checkoutu klawiaturą (WCAG 2.2) i poprawki `:focus-visible` oraz kontrastu w `wp-content/themes/budspec/style.css`.
+
+## L7 — Hardening CMS
+Pełna dokumentacja znajduje się w pliku `mp3/l7-hardening.md`.
+- **Inwentaryzacja i aktualizacje:** usunięto zbędne wtyczki i motywy (został zapasowy `Twenty Twenty-Five`), spisano wersje i ustawienia auto-update komponentów.
+- **Konta, role, 2FA i limit logowań:** utworzono role `Kierownik sklepu`, `Redaktor` oraz 2 konta klientów; włączono 2FA TOTP (`Two-Factor`) oraz blokadę po 3 błędnych próbach (`Limit Login Attempts Reloaded`).
+- **Konfiguracja i uprawnienia:** utwardzono `wp-config.php` (`DISALLOW_FILE_EDIT`, `WP_AUTO_UPDATE_CORE`, `WP_DEBUG = false`, nowe klucze/sole), dodano reguły w głównym `.htaccess` (blokada `wp-config.php`, `xmlrpc.php`, `Options -Indexes`) i `wp-content/uploads/.htaccess` (blokada PHP), ustawiono uprawnienia `755 / 644 / 640` (zweryfikowane `403 Forbidden` przez `curl`).
+- **Kopia 3-2-1 i `mu-plugin`:** opisano plan kopii 3-2-1 i wykonano test odtworzenia na czystej instancji Docker na porcie `8081` (zmierzone RTO: `58 s`, realistycznie 3–5 min); dodano `wp-content/mu-plugins/mf-hardening.php` (ukrycie znacznika generatora i ujednolicenie błędu logowania).
+
+## L8 — Audyt bezpieczeństwa, OWASP i RODO *(etap w realizacji)*
+Po ukończeniu L8 zostaną tu dopisane wyniki skanu WPScan (`mp3/wpscan-raport.txt`), nagłówki bezpieczeństwa HTTP/CSP (`mp3/naglowki-przed.txt`, `mp3/naglowki-po.txt`), wynik testu A01, wdrożenie RODO/banera cookies oraz link do końcowego raportu PDF (`mp3/raport-audytu.pdf`).
+
+## Zrzuty ekranu MP3 (dotychczasowe: L6–L7)
+- `screenshots/mp3/l6-koszyk.png` – koszyk
+- `screenshots/mp3/l6-checkout.png` – formularz zamówienia z rozbiciem VAT
+- `screenshots/mp3/l6-potwierdzenie-zamowienia.png` – potwierdzenie zamówienia testowego
+- `screenshots/mp3/l6-kupon-vat.png` – kupon `REMONT10`, cena promocyjna i przeliczenie VAT
+- `screenshots/mp3/l6-checkout-fokus.png` – widoczny fokus po poprawkach CSS (WCAG 2.2)
+- `screenshots/mp3/l7-2fa-aktywne.png` – aktywne uwierzytelnianie 2FA (TOTP + kody zapasowe)
+- `screenshots/mp3/l7-limit-logowan.png` – blokada logowania po błędnych próbach
+- `screenshots/mp3/l7-htaccess-403.png` – weryfikacja `403 Forbidden` przez `curl`
+- `screenshots/mp3/l7-odtworzenie-kopii.png` – sklep odtworzony z kopii zapasowej na porcie `8081`
+
+## Użycie AI (MP3)
+- **Narzędzie:** Gemini.
+- **Do czego użyte:** przygotowanie planu realizacji krok po kroku pod L6–L8, pomoc w doborze reguł CSS pod WCAG 2.2, sprawdzenie poprawności reguł `.htaccess` i `mu-plugin`, audyt oraz uporządkowanie plików dokumentacji `.md` (`l6-notatki-sklep.md`, `l7-hardening.md`, `licencja.md`, `README.md`).
+- **Co wykonałem i sprawdziłem ręcznie:** całą konfigurację WordPressa i WooCommerce w panelu (katalog, produkty wariantowe, VAT, wysyłkę, płatności, strony prawne, kupon), instalację i konfigurację wtyczek bezpieczeństwa (2FA, limit logowań), edycję `wp-config.php` i `.htaccess`, wykonanie i test odtworzenia kopii zapasowej na porcie `8081` oraz weryfikację wszystkich zrzutów i efektów w przeglądarce i terminalu.
