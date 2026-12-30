@@ -62,3 +62,25 @@ input[type="checkbox"] {
 		border: 2px solid ButtonText;
 	}
 }
+/* Poprawki dostępności WooCommerce (L6 B3 – WCAG 2.2) */
+.wc-block-components-form input:focus-visible,
+.wc-block-components-form select:focus-visible,
+.wc-block-components-form textarea:focus-visible,
+.wc-block-components-button:focus-visible,
+.wc-block-components-radio-control__input:focus-visible {
+	outline: 3px solid #1a1a1a !important;
+	outline-offset: 2px;
+}
+
+.wc-block-cart__submit-button,
+.wc-block-components-checkout-place-order-button {
+	background-color: #0a546e;
+	color: #ffffff;
+	min-height: 44px;
+}
+
+.wc-block-cart__submit-button:hover,
+.wc-block-components-checkout-place-order-button:hover {
+	background-color: #8a3b00;
+	color: #ffffff;
+}
