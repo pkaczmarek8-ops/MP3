@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Raport z audytu bezpieczeństwa — Bud-Spec Sklep</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1a1a; line-height: 1.42; max-width: 900px; margin: 0 auto; padding: 20px; font-size: 12.5px; }
+    h1 { font-size: 20px; border-bottom: 3px solid #0a546e; padding-bottom: 6px; margin-bottom: 6px; color: #0a546e; }
+    h2 { font-size: 15px; margin-top: 18px; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; color: #0a546e; }
+    h3 { font-size: 13px; margin-top: 12px; margin-bottom: 6px; color: #1a1a1a; }
+    p { margin: 6px 0; }
+    ul { margin: 6px 0 10px 18px; padding: 0; }
+    li { margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 11.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; }
+    .badge { font-weight: 700; }
+    .meta { color: #475569; font-size: 11.5px; margin-bottom: 12px; }
+    code { background: #f1f5f9; padding: 1px 3px; border-radius: 2px; font-size: 11px; }
+    pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px; font-size: 10.5px; overflow-x: auto; white-space: pre-wrap; margin: 6px 0 12px; }
+    @media print {
+      body { padding: 0; font-size: 11.5px; }
+      h2, h3 { page-break-after: avoid; }
+      tr, pre { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<article lang="pl">
+  <h1>Raport z audytu bezpieczeństwa sklepu Bud-Spec Usługi Budowlane</h1>
+  <p class="meta">Autor: Patryk Kaczmarek · Data: 30.12.2026 · Wersja: 1.0 · Środowisko: edukacyjne (CDV — Systemy zarządzania treścią, MP3)</p>
+
+  <h2>1. Zakres i zgoda</h2>
+  <p>Audyt objął sklep testowy firmy <strong>Bud-Spec Usługi Budowlane</strong> uruchomiony lokalnie w Docker Compose (<code>http://localhost:8080</code>, <code>mariadb:10.11</code> + <code>wordpress:latest</code>) na platformie <strong>WordPress 7.2</strong> z wtyczką <strong>WooCommerce 11.4.2</strong>, własnym motywem blokowym <strong>Bud-Spec 0.1.3</strong> (zapasowy: <code>Twenty Twenty-Five 1.6</code>) oraz wtyczkami: <code>Two-Factor 0.17.0</code>, <code>Limit Login Attempts Reloaded 3.4.14</code>, <code>Complianz 7.5.10</code> i własnym MU-pluginem <code>mf-hardening.php 1.0.0</code>. Zakres audytu: konfiguracja CMS i serwera, role i uwierzytelnianie, nagłówki bezpieczeństwa HTTP i CSP, kontrola dostępu (OWASP A01), podatności komponentów, kopie 3-2-1, zgodność z RODO, licencjami i WCAG 2.2. Poza zakresem: testy obciążeniowe (DoS) i infrastruktura zewnętrznych bramek płatności. Zgoda: audyt przeprowadzono wyłącznie na własnej instancji lokalnej właściciela repozytorium.</p>
+
+  <h2>2. Metoda</h2>
+  <p>Zastosowano skanowanie automatyczne narzędziem <strong>WPScan</strong> (enumeracja podatnych wtyczek i motywów <code>vp,vt</code>, użytkowników <code>u</code>, kopii konfiguracji <code>cb</code> oraz zrzutów baz <code>dbe</code> z tokenem API WPScan DB), analizę nagłówków HTTP (<code>curl -sI</code> oraz <code>securityheaders.com</code>), ręczną weryfikację listy kontrolnej <strong>OWASP Top 10 (2025)</strong>, testy kontroli dostępu (IDOR / A01) na dwóch niezależnych kontach klientów (<code>klient_a</code> i <code>klient_b</code>), przegląd konfiguracji serwera (<code>wp-config.php</code>, <code>.htaccess</code>, uprawnienia <code>755/644/640</code>), test odtworzenia kopii 3-2-1 na czystej instancji oraz przegląd zgodności z RODO, licencjami i WCAG 2.2.</p>
+
+  <h2>3. Podsumowanie dla zarządu</h2>
+  <p>Audyt zidentyfikował łącznie <strong>7 znalezisk</strong> (0 krytycznych, 2 wysokie, 4 średnie, 1 niskie) oraz <strong>1 kontrolę pozytywną</strong> (<code>OK-01</code>). Skan WPScan nie wykrył znanych podatności w zainstalowanych wtyczkach ani motywach, jak również nie znalazł publicznie dostępnych kopii konfiguracji ani zrzutów bazy danych. Większość zidentyfikowanych ryzyk została wyeliminowana podczas prac hardeningowych (2FA TOTP, limit prób logowania, blokada <code>wp-config.php</code>, <code>xmlrpc.php</code> i wykonywania PHP w <code>uploads</code>, wdrożenie nagłówków bezpieczeństwa oraz egzekwującego CSP z oceną <strong>A</strong> na <code>securityheaders.com</code>, ograniczenie endpointu <code>/wp-json/wp/v2/users</code>). Przed ewentualnym wdrożeniem produkcyjnym należy: wdrożyć historię cen (dyrektywa Omnibus), zmienić domyślny login administratora <code>admin</code>, wymusić pełny HTTPS z HSTS, zablokować <code>readme.html</code>, ukryć nagłówki wersji serwera oraz rozważyć zastąpienie <code>'unsafe-inline'</code> w CSP.</p>
+
+  <h2>4. Znaleziska</h2>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">ID</th>
+        <th scope="col">Opis i dowód</th>
+        <th scope="col">OWASP</th>
+        <th scope="col">Priorytet</th>
+        <th scope="col">Rekomendacja</th>
+        <th scope="col">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>F-01</td>
+        <td>Brak 2FA i limitu prób logowania dla konta administratora — ryzyko przejęcia konta metodą brute-force (stan przed L7 G2).</td>
+        <td>A07</td>
+        <td class="badge">Wysoki</td>
+        <td>Włączyć 2FA TOTP (wtyczka <code>Two-Factor</code>) oraz limit prób logowania (<code>Limit Login Attempts Reloaded</code> — 3 próby, blokada 15 min).</td>
+        <td>Naprawione (L7 G2; dowody: <code>l7-2fa-aktywne.png</code>, <code>l7-limit-logowan.png</code>)</td>
+      </tr>
+      <tr>
+        <td>F-02</td>
+        <td>Aktywny edytor plików w kokpicie oraz dostępny punkt końcowy <code>/xmlrpc.php</code> i brak blokady PHP w <code>uploads</code> (stan przed L7 G3–G4).</td>
+        <td>A05</td>
+        <td class="badge">Wysoki</td>
+        <td>Ustawić <code>DISALLOW_FILE_EDIT</code>, <code>WP_DEBUG = false</code>, zablokować <code>xmlrpc.php</code>, <code>wp-config.php</code>, <code>Options -Indexes</code> oraz PHP w <code>uploads/.htaccess</code>; ustawić uprawnienia <code>755/644/640</code>.</td>
+        <td>Naprawione (L7 G3–G4; dowód: <code>l7-htaccess-403.png</code>)</td>
+      </tr>
+      <tr>
+        <td>F-03</td>
+        <td>Brak nagłówków bezpieczeństwa HTTP (<code>CSP</code>, <code>HSTS</code>, <code>X-Content-Type-Options</code>, <code>Referrer-Policy</code>, <code>X-Frame-Options</code>, <code>Permissions-Policy</code>) — dowód: <code>mp3/naglowki-przed.txt</code>.</td>
+        <td>A05</td>
+        <td class="badge">Średni</td>
+        <td>Włączyć <code>mod_headers</code> i dodać nagłówki bezpieczeństwa w <code>.htaccess</code>; przejść z <code>CSP-Report-Only</code> do egzekwującego <code>Content-Security-Policy</code>.</td>
+        <td>Naprawione (L8 G2, B2; dowody: <code>naglowki-po.txt</code>, <code>l8-securityheaders.png</code>)</td>
+      </tr>
+      <tr>
+        <td>F-04</td>
+        <td>Enumeracja kont użytkowników i domyślny login <code>admin</code>: w teście B1 dostępny był endpoint <code>/wp-json/wp/v2/users</code>, a skan WPScan (<code>mp3/wpscan-raport.txt</code>) wykrył 3 loginy: <code>admin</code> (RSS generator) oraz <code>redaktor_blog</code> i <code>kierownik_sklepu</code> (Author ID brute-forcing).</td>
+        <td>A01 / A05</td>
+        <td class="badge">Średni</td>
+        <td>Ograniczyć <code>/wp/v2/users</code> w <code>mu-plugins/mf-hardening.php</code> dla ról z <code>list_users</code> (wykonano); przed produkcją zastąpić domyślny login <code>admin</code> unikalną nazwą i ograniczyć przekierowania <code>?author=N</code>.</td>
+        <td>Częściowo naprawione (REST API zablokowane w L8 B1; konto <code>admin</code> chronione 2FA)</td>
+      </tr>
+      <tr>
+        <td>F-05</td>
+        <td>Konieczność utrzymania <code>'unsafe-inline'</code> w polityce CSP dla <code>script-src</code> i <code>style-src</code> — wymagane przez style dynamiczne i skrypty inicjalizujące bloków Gutenberga i WooCommerce (potwierdzone ostrzeżeniem na <code>securityheaders.com</code>).</td>
+        <td>A05</td>
+        <td class="badge">Średni</td>
+        <td>W środowisku produkcyjnym rozważyć wdrożenie dynamicznych atrybutów <code>nonce</code> i usunięcie <code>'unsafe-inline'</code> z dyrektywy <code>script-src</code>.</td>
+        <td>Zaakceptowane ryzyko (udokumentowane w L8 B2)</td>
+      </tr>
+      <tr>
+        <td>F-06</td>
+        <td>Brak automatycznego wyświetlania najniższej ceny z 30 dni przed obniżką (dyrektywa Omnibus) przy cenie promocyjnej w czystym WooCommerce (wykazane w L6 B1).</td>
+        <td>Zgodność prawna</td>
+        <td class="badge">Średni</td>
+        <td>Zainstalować dedykowaną wtyczkę historii cen (Omnibus) albo wdrożyć własny zapis historii <code>_price</code> przed rozpoczęciem sprzedaży produkcyjnej.</td>
+        <td>Do naprawy przed produkcją</td>
+      </tr>
+      <tr>
+        <td>F-07</td>
+        <td>Ujawnianie informacji o oprogramowaniu: publicznie dostępny <code>/readme.html</code> i <code>/wp-cron.php</code> (WPScan), tag <code>generator</code> (przed L7 B2) oraz nagłówki <code>Server: Apache/2.4.72 (Debian)</code> i <code>X-Powered-By: PHP/8.3.38</code> (widoczne w <code>curl</code> i <code>securityheaders.com</code>).</td>
+        <td>A05</td>
+        <td class="badge">Niski</td>
+        <td>Usunąć tag <code>generator</code> (wykonano w <code>mf-hardening.php</code>), zablokować <code>readme.html</code> w <code>.htaccess</code>, przełączyć WP-Cron na systemowy cron oraz ustawić <code>ServerTokens Prod</code> i <code>expose_php = Off</code>.</td>
+        <td>Częściowo naprawione</td>
+      </tr>
+      <tr>
+        <td>OK-01</td>
+        <td><strong>Kontrola pozytywna A01 / A03:</strong> Zalogowany <code>klient_b</code> po wejściu na URL zamówienia <code>klient_a</code> (<code>/moje-konto/view-order/57/</code>) otrzymał komunikat <code>Nieprawidłowe zamówienie.</code> (dowód: <code>l8-a01-cudze-zamowienie.png</code>), brak dostępu do <code>/wp-admin/</code> oraz <code>HTTP 401</code> na <code>/wp-json/wc/v3/orders</code> bez klucza. Test XSS (<code>&lt;script&gt;alert('XSS')&lt;/script&gt;</code>) w wyszukiwarce został bezpiecznie zneutralizowany.</td>
+        <td>A01 / A03</td>
+        <td>Info</td>
+        <td>Utrzymywać terminowe aktualizacje WooCommerce i powtarzać testy kontroli dostępu po większych aktualizacjach.</td>
+        <td>Kontrola pozytywna</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>5. Rekomendacje, plan działań i kopie zapasowe 3-2-1</h2>
+  <ul>
+    <li><strong>Krótkoterminowo (przed produkcją):</strong> wdrożenie wtyczki historii cen (Omnibus), zmiana loginu <code>admin</code> na unikalny, zablokowanie <code>readme.html</code>, pełny HTTPS z ważnym certyfikatem TLS i nagłówkiem HSTS (na <code>securityheaders.com</code> skan po HTTP spowodował ograniczenie oceny do A), ukrycie <code>Server</code>/<code>X-Powered-By</code> oraz podpięcie bramki płatności z podpisaniem DPA.</li>
+    <li><strong>Cyklicznie:</strong> ręczna aktualizacja WooCommerce po wykonaniu kopii i teście na środowisku testowym (auto-updates włączone dla poprawek minor core i wtyczek bezpieczeństwa), comiesięczny przegląd kont i ról, kwartalny test odtworzenia kopii zapasowej.</li>
+    <li><strong>Plan kopii 3-2-1 i wynik testu (L7 B1):</strong> 3 kopie (1: serwer lokalny <code>backup/</code>, 2: dysk zewnętrzny administratora, 3: zaszyfrowana chmura offsite); kopia bazy codziennie o 03:00 + tygodniowa kopia <code>wp-content</code> (retencja 7 dziennych / 4 tygodniowe / 3 miesięczne). Test odtworzenia kopii z 30.12.2026 na czystej instancji Docker (port <code>8081</code>) zakończony <strong>pozytywnie</strong> (dowód: <code>screenshots/mp3/l7-odtworzenie-kopii.png</code>): <strong>RTO = 58 s</strong> (przy gotowych poleceniach; realistycznie 3–5 min), <strong>RPO = maks. 24 h</strong> (w teście natychmiastowym 0–2 min).</li>
+  </ul>
+
+  <h2>6. Zgodność: RODO, licencje i dostępność</h2>
+  <p><strong>RODO — wdrożone mechanizmy:</strong> Opublikowano i podpięto w stopce strony <code>Polityka prywatności</code>, <code>Regulamin</code> oraz <code>Prawo odstąpienia od umowy</code> (z wzorem formularza i oznaczeniem wersji edukacyjnej). Wdrożono baner cookies (<code>Complianz 7.5.10</code>) z opcjami Akceptuj / Odmów / Preferencje blokujący opcjonalne skrypty przed zgodą (dowód: <code>l8-baner-cookies.png</code>). Zweryfikowano narzędzia obsługi praw osób (<code>Narzędzia → Eksportuj / Usuń dane osobowe</code>) na koncie <code>klient_a</code> (dowody: <code>l8-rodo-eksport.png</code>, <code>l8-rodo-eksport2.png</code>).</p>
+  <p><strong>Dostawcy wymagający umów powierzenia (DPA):</strong> (1) dostawca hostingu/infrastruktury (baza MariaDB i pliki sklepu), (2) firma kurierska (adres i telefon do doręczenia), (3) operator płatności elektronicznych (przy wdrożeniu produkcyjnym), (4) dostawca chmurowych kopii zapasowych offsite (zaszyfrowane archiwa).</p>
+
+  <h3>Szkic rejestru czynności przetwarzania (art. 30 RODO)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Czynność</th>
+        <th scope="col">Cel przetwarzania</th>
+        <th scope="col">Podstawa prawna</th>
+        <th scope="col">Kategorie danych</th>
+        <th scope="col">Odbiorcy</th>
+        <th scope="col">Okres przechowywania</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Realizacja zamówień</td>
+        <td>Zawarcie i wykonanie umowy sprzedaży</td>
+        <td>Art. 6 ust. 1 lit. b RODO</td>
+        <td>Imię, nazwisko, adres, e-mail, telefon, historia zakupów</td>
+        <td>Kurier, hosting, operator płatności</td>
+        <td>Czas realizacji umowy + termin przedawnienia roszczeń</td>
+      </tr>
+      <tr>
+        <td>Rozliczenia podatkowe</td>
+        <td>Wystawianie faktur i księgowość</td>
+        <td>Art. 6 ust. 1 lit. c RODO</td>
+        <td>Dane do faktury, NIP, kwoty, stawki VAT</td>
+        <td>Biuro rachunkowe, US</td>
+        <td>5 lat od końca roku podatkowego</td>
+      </tr>
+      <tr>
+        <td>Konto klienta</td>
+        <td>Obsługa konta i podgląd historii</td>
+        <td>Art. 6 ust. 1 lit. b / a RODO</td>
+        <td>Login, e-mail, adresy dostawy</td>
+        <td>Hosting</td>
+        <td>Do czasu usunięcia konta przez użytkownika</td>
+      </tr>
+      <tr>
+        <td>Zgody cookies</td>
+        <td>Zarządzanie zgodami na pliki cookies</td>
+        <td>Art. 6 ust. 1 lit. a / c RODO</td>
+        <td>ID zgody, preferencje, zanonimizowane IP</td>
+        <td>Brak (lokalnie w WP / Complianz)</td>
+        <td>12 miesięcy</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p><strong>Licencje:</strong> Pełny wykaz komponentów (WordPress, motywy i wtyczki na GPLv2+/GPLv3), lokalnie hostowanej czcionki <code>Advent Pro</code> (SIL OFL) oraz 6 zdjęć produktów (autor, licencja Openverse/Unsplash, adres URL i uwaga o licencjach CC BY-NC/NC-ND wyłącznie do celów edukacyjnych) znajduje się w pliku <code>licencja.md</code>.</p>
+  <p><strong>Dostępność (WCAG 2.2 / Polski Akt o Dostępności):</strong> Przeprowadzono test ścieżki zakupowej wyłącznie klawiaturą (L6 B3), wzmocniono widoczność fokusu (<code>:focus-visible</code>, 3 px) oraz kontrast i wysokość przycisków Koszyka i Zamówienia (&gt; 7:1, <code>min-height: 44px</code>; dowód: <code>l6-checkout-fokus.png</code>). Uwzględniono wymagania Polskiego Aktu o Dostępności (obowiązuje od 28.06.2025, standard EN 301 549 / WCAG 2.1 AA, organ: Minister Cyfryzacji, wyłączenie dla mikroprzedsiębiorców świadczących usługi).</p>
+
+  <h2>7. Załączniki</h2>
+  <h3>Nagłówki HTTP przed wdrożeniem (<code>mp3/naglowki-przed.txt</code>)</h3>
+  <pre>HTTP/1.1 200 OK
+Date: Wed, 30 Dec 2026 20:15:22 GMT
+Server: Apache/2.4.72 (Debian)
+X-Powered-By: PHP/8.3.38
+Link: &lt;http://localhost:8080/wp-json/&gt;; rel="https://api.w.org/"
+Link: &lt;http://localhost:8080/wp-json/wp/v2/pages/7&gt;; rel="alternate"; title="JSON"; type="application/json"
+Link: &lt;http://localhost:8080/&gt;; rel=shortlink
+Content-Type: text/html; charset=UTF-8</pre>
+
+  <h3>Nagłówki HTTP po wdrożeniu (<code>mp3/naglowki-po.txt</code>)</h3>
+  <pre>HTTP/1.1 200 OK
+Date: Wed, 30 Dec 2026 20:19:12 GMT
+Server: Apache/2.4.72 (Debian)
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+X-Frame-Options: SAMEORIGIN
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'
+X-Powered-By: PHP/8.3.38
+Link: &lt;http://localhost:8080/wp-json/&gt;; rel="https://api.w.org/"
+Link: &lt;http://localhost:8080/wp-json/wp/v2/pages/7&gt;; rel="alternate"; title="JSON"; type="application/json"
+Link: &lt;http://localhost:8080/&gt;; rel=shortlink
+Content-Type: text/html; charset=UTF-8</pre>
+  <p><em>Uwaga: po dodaniu wtyczki Complianz i weryfikacji w konsoli przeglądarki dyrektywę <code>img-src</code> rozszerzono w <code>.htaccess</code> o domeny <code>https://ps.w.org https://s.w.org</code> (widoczne w nagłówkach ze skanu <code>securityheaders.com</code>).</em></p>
+
+  <h3>Podsumowanie skanu WPScan i oceny <code>securityheaders.com</code></h3>
+  <ul>
+    <li><strong>WPScan (<code>mp3/wpscan-raport.txt</code>, 30.12.2026, WPScan DB API OK):</strong> 0 wykrytych podatnych wtyczek (<code>vp</code>), 0 podatnych motywów (<code>vt</code>), 0 kopii konfiguracji (<code>cb</code>), 0 zrzutów baz (<code>dbe</code>), brak wykrycia wersji WP po ukryciu generatora. Wyniki informacyjne zweryfikowane ręcznie: dostępne <code>readme.html</code> i <code>wp-cron.php</code>, katalog <code>mu-plugins/</code>, nagłówki <code>Server</code>/<code>X-Powered-By</code> oraz 3 wykryte loginy (<code>admin</code>, <code>redaktor_blog</code>, <code>kierownik_sklepu</code>) — ujęte w znaleziskach <code>F-04</code> i <code>F-07</code>.</li>
+    <li><strong>securityheaders.com (<code>screenshots/mp3/l8-securityheaders.png</code>, 30.12.2026):</strong> ocena <strong>A</strong> (obecne: <code>X-Content-Type-Options</code>, <code>Referrer-Policy</code>, <code>X-Frame-Options</code>, <code>Permissions-Policy</code>, egzekwujący <code>Content-Security-Policy</code>; ostrzeżenia o skanie po HTTP bez przekierowania na HTTPS/HSTS oraz o <code>'unsafe-inline'</code> w <code>script-src</code>).</li>
+  </ul>
+</article>
+</body>
+</html>

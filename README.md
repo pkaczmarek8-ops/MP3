@@ -148,15 +148,19 @@ Pełna dokumentacja znajduje się w pliku `mp3/l6-notatki-sklep.md`.
 
 ## L7 — Hardening CMS
 Pełna dokumentacja znajduje się w pliku `mp3/l7-hardening.md`.
-- **Inwentaryzacja i aktualizacje:** usunięto zbędne wtyczki i motywy (został zapasowy `Twenty Twenty-Five`), spisano wersje i ustawienia auto-update komponentów.
+- **Inwentaryzacja i aktualizacje:** usunięto zbędne wtyczki i motywy (został zapasowy `Twenty Twenty-Five`), spisano wersje i ustawienia auto-update wszystkich komponentów (w tym `WooCommerce 11.4.2`, `Two-Factor 0.17.0`, `Limit Login Attempts Reloaded 3.4.14`, `Complianz 7.5.10`).
 - **Konta, role, 2FA i limit logowań:** utworzono role `Kierownik sklepu`, `Redaktor` oraz 2 konta klientów; włączono 2FA TOTP (`Two-Factor`) oraz blokadę po 3 błędnych próbach (`Limit Login Attempts Reloaded`).
 - **Konfiguracja i uprawnienia:** utwardzono `wp-config.php` (`DISALLOW_FILE_EDIT`, `WP_AUTO_UPDATE_CORE`, `WP_DEBUG = false`, nowe klucze/sole), dodano reguły w głównym `.htaccess` (blokada `wp-config.php`, `xmlrpc.php`, `Options -Indexes`) i `wp-content/uploads/.htaccess` (blokada PHP), ustawiono uprawnienia `755 / 644 / 640` (zweryfikowane `403 Forbidden` przez `curl`).
-- **Kopia 3-2-1 i `mu-plugin`:** opisano plan kopii 3-2-1 i wykonano test odtworzenia na czystej instancji Docker na porcie `8081` (zmierzone RTO: `58 s`, realistycznie 3–5 min); dodano `wp-content/mu-plugins/mf-hardening.php` (ukrycie znacznika generatora i ujednolicenie błędu logowania).
+- **Kopia 3-2-1 i `mu-plugin`:** opisano plan kopii 3-2-1 i wykonano test odtworzenia na czystej instancji Docker na porcie `8081` (zmierzone RTO: `58 s`, realistycznie 3–5 min); dodano `wp-content/mu-plugins/mf-hardening.php` (ukrycie znacznika generatora, ujednolicenie błędu logowania oraz ograniczenie `/wp-json/wp/v2/users`).
 
-## L8 — Audyt bezpieczeństwa, OWASP i RODO *(etap w realizacji)*
-Po ukończeniu L8 zostaną tu dopisane wyniki skanu WPScan (`mp3/wpscan-raport.txt`), nagłówki bezpieczeństwa HTTP/CSP (`mp3/naglowki-przed.txt`, `mp3/naglowki-po.txt`), wynik testu A01, wdrożenie RODO/banera cookies oraz link do końcowego raportu PDF (`mp3/raport-audytu.pdf`).
+## L8 — Audyt bezpieczeństwa, OWASP i RODO
+Pełny raport z audytu znajduje się w plikach `mp3/raport-audytu.html` oraz **`mp3/raport-audytu.pdf`**.
+- **Skan automatyczny WPScan:** przeprowadzono skan własnego sklepu z tokenem WPScan DB API (`mp3/wpscan-raport.txt`) — 0 znanych podatności wtyczek/motywów, 0 kopii konfiguracji i zrzutów baz; wyniki informacyjne (enumeracja użytkowników, `readme.html`, `wp-cron.php`, nagłówki wersji) zweryfikowano ręcznie i opisano w raporcie.
+- **Nagłówki bezpieczeństwa i CSP (G2, B2, B3):** włączono `mod_headers`, dodano nagłówki `Strict-Transport-Security` (warunkowo dla HTTPS), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy` oraz przełączono z `CSP-Report-Only` do egzekwującego `Content-Security-Policy` (`mp3/naglowki-przed.txt`, `mp3/naglowki-po.txt`). Skan na `securityheaders.com` zakończył się oceną **A** (`screenshots/mp3/l8-securityheaders.png`).
+- **Test kontroli dostępu OWASP A01 i przegląd OWASP Top 10 (B1, G3):** na dwóch kontach klientów (`klient_a` i `klient_b`) potwierdzono brak dostępu do cudzego zamówienia (`Nieprawidłowe zamówienie.`), `/wp-admin/` i `/wp-json/wc/v3/orders` (`401`), zablokowano `/wp-json/wp/v2/users` dla nie-administratorów w `wp-content/mu-plugins/mf-hardening.php` oraz zweryfikowano odporność wyszukiwarki na XSS.
+- **RODO i licencje (G3):** wdrożono baner cookies (`Complianz 7.5.10`) blokujący opcjonalne skrypty przed zgodą, zweryfikowano eksport danych osobowych klienta (`Narzędzia → Eksportuj dane osobowe`), sporządzono listę dostawców (DPA) i szkic rejestru czynności przetwarzania (art. 30 RODO) w raporcie audytu oraz zaktualizowano `licencja.md`.
 
-## Zrzuty ekranu MP3 (dotychczasowe: L6–L7)
+## Zrzuty ekranu MP3 (L6–L8)
 - `screenshots/mp3/l6-koszyk.png` – koszyk
 - `screenshots/mp3/l6-checkout.png` – formularz zamówienia z rozbiciem VAT
 - `screenshots/mp3/l6-potwierdzenie-zamowienia.png` – potwierdzenie zamówienia testowego
@@ -166,8 +170,14 @@ Po ukończeniu L8 zostaną tu dopisane wyniki skanu WPScan (`mp3/wpscan-raport.t
 - `screenshots/mp3/l7-limit-logowan.png` – blokada logowania po błędnych próbach
 - `screenshots/mp3/l7-htaccess-403.png` – weryfikacja `403 Forbidden` przez `curl`
 - `screenshots/mp3/l7-odtworzenie-kopii.png` – sklep odtworzony z kopii zapasowej na porcie `8081`
+- `screenshots/mp3/l8-naglowki-przed.png` – nagłówki HTTP przed wdrożeniem
+- `screenshots/mp3/l8-naglowki-po.png` – nagłówki HTTP po wdrożeniu (z egzekwującym CSP)
+- `screenshots/mp3/l8-securityheaders.png` – wynik skanu na `securityheaders.com` (ocena A)
+- `screenshots/mp3/l8-a01-cudze-zamowienie.png` – test A01 (odmowa dostępu do cudzego zamówienia)
+- `screenshots/mp3/l8-baner-cookies.png` – baner zgód cookies (Complianz / RODO)
+- `screenshots/mp3/l8-rodo-eksport.png` i `screenshots/mp3/l8-rodo-eksport2.png` – wygenerowany eksport danych osobowych klienta
 
 ## Użycie AI (MP3)
 - **Narzędzie:** Gemini.
-- **Do czego użyte:** przygotowanie planu realizacji krok po kroku pod L6–L8, pomoc w doborze reguł CSS pod WCAG 2.2, sprawdzenie poprawności reguł `.htaccess` i `mu-plugin`, audyt oraz uporządkowanie plików dokumentacji `.md` (`l6-notatki-sklep.md`, `l7-hardening.md`, `licencja.md`, `README.md`).
-- **Co wykonałem i sprawdziłem ręcznie:** całą konfigurację WordPressa i WooCommerce w panelu (katalog, produkty wariantowe, VAT, wysyłkę, płatności, strony prawne, kupon), instalację i konfigurację wtyczek bezpieczeństwa (2FA, limit logowań), edycję `wp-config.php` i `.htaccess`, wykonanie i test odtworzenia kopii zapasowej na porcie `8081` oraz weryfikację wszystkich zrzutów i efektów w przeglądarce i terminalu.
+- **Do czego użyte:** pomoc w doborze reguł CSS pod WCAG 2.2, sprawdzenie poprawności reguł `.htaccess`, polityki CSP i `mu-plugin`, pomoc przy szkielecie raportu audytu HTML oraz końcowy audyt spójności i uporządkowanie dokumentacji (`l6-notatki-sklep.md`, `l7-hardening.md`, `raport-audytu.html`, `licencja.md`, `README.md`).
+- **Co wykonałem i sprawdziłem ręcznie:** całą konfigurację WordPressa i WooCommerce w panelu (katalog, produkty wariantowe, VAT, wysyłkę, płatności, strony prawne, kupon), instalację i konfigurację wtyczek bezpieczeństwa i RODO (`Two-Factor`, `Limit Login Attempts Reloaded`, `Complianz`), edycję `wp-config.php` i `.htaccess`, wykonanie i test odtworzenia kopii zapasowej na porcie `8081`, uruchomienie skanów WPScan i `securityheaders.com`, testy A01/XSS/eksportu RODO oraz weryfikację wszystkich zrzutów i efektów w przeglądarce i terminalu.

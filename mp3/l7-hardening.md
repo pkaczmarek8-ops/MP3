@@ -12,9 +12,8 @@ Nieużywane wtyczki domyślne (`Akismet Anti-spam`, `Hello Dolly`) oraz zbędne 
 | WooCommerce | Wtyczka | `11.4.2` | wordpress.org | 2026-12-29 | Nie | Krytyczny moduł sklepu — aktualizowany ręcznie po kopii i teście |
 | Two-Factor | Wtyczka | `0.17.0` | wordpress.org | 2026-12-30 | Tak | — |
 | Limit Login Attempts Reloaded | Wtyczka | `3.4.14` | wordpress.org | 2026-12-30 | Tak | — |
+| Complianz \| GDPR/CCPA Cookie Consent | Wtyczka | `7.5.10` | wordpress.org | 2026-12-30 | Tak | — |
 | MF Hardening | MU-plugin | `1.0.0` | Własny (Git) | 2026-12-30 | Nie | Własny plik w `mu-plugins` wersjonowany w Git |
-
-*(Uwaga: wtyczka do banera cookies `Complianz` zostanie doinstalowana i dopisana na etapie L8 G3).*
 
 ---
 
@@ -24,7 +23,7 @@ Zastosowano zasadę najmniejszych uprawnień (least privilege): osobne konta dla
 
 | Rola | Konto | Co może robić | Czego NIE może robić |
 |---|---|---|---|
-| Administrator | `budspec_admin` | Pełna konfiguracja WP, wtyczki, motywy, użytkownicy, ustawienia sklepu (chronione 2FA TOTP) | — |
+| Administrator | `admin` | Pełna konfiguracja WP, wtyczki, motywy, użytkownicy, ustawienia sklepu (chronione 2FA TOTP i limitem logowań; zmiana domyślnego loginu przed produkcją ujęta jako rekomendacja w raporcie L8) | — |
 | Kierownik sklepu (Shop Manager) | `kierownik_sklepu` | Zarządzanie produktami, zamówieniami, kuponami, raportami WooCommerce | Instalacja/edycja wtyczek i motywów, zmiana ustawień systemowych WP, zarządzanie adminami |
 | Redaktor (Editor) | `redaktor_blog` | Tworzenie, edycja i publikacja wpisów/stron (blog, aktualności) | Dostęp do zamówień/ustawień sklepu, wtyczek, motywów, użytkowników |
 | Klient (Customer) | `klient_a`, `klient_b` | Składanie zamówień, podgląd własnych zamówień i edycja własnego adresu w `Moje konto` | Dostęp do `/wp-admin/`, podgląd cudzych zamówień, edycja jakichkolwiek treści |
@@ -64,7 +63,7 @@ define( 'WP_DEBUG_DISPLAY', false );
 - **Jak często:** codziennie o 03:00 (baza) + co tydzień pełna kopia `wp-content` oraz każdorazowo przed aktualizacją WooCommerce/WordPressa.
 - **Reguła 3-2-1:** 3 kopie (1: serwer lokalny `backup/`, 2: dysk zewnętrzny / lokalny dysk administratora, 3: chmura offsite — zaszyfrowane archiwum na prywatnym dysku w chmurze).
 - **Retencja:** 7 ostatnich kopii dziennych, 4 tygodniowe, 3 miesięczne.
-- **Odpowiedzialny:** administrator sklepu (`budspec_admin`).
+- **Odpowiedzialny:** administrator sklepu (`admin`).
 - **Wykonana kopia (2026-12-30):** `backup/db-20261230-2034.sql` (1,4 MB) oraz `backup/wp-content-20261230-2034.tar.gz` (31 MB) — folder `backup/` jest ignorowany w `.gitignore`.
 - **Wynik testu odtworzenia (czysta instancja Docker na porcie `8081`):**
   - **Data testu:** 2026-12-30
@@ -76,7 +75,7 @@ define( 'WP_DEBUG_DISPLAY', false );
 
 ## 5. Ukrycie wersji i ogólny komunikat błędu logowania (L7 B2)
 
-- Utworzono wtyczkę obowiązkową `wp-content/mu-plugins/mf-hardening.php` (wersjonowaną w Git i zamontowaną w `docker-compose.yml`).
+- Utworzono wtyczkę obowiązkową `wp-content/mu-plugins/mf-hardening.php` (wersjonowaną w Git i zamontowaną w `docker-compose.yml`), a na etapie L8 B1 rozszerzono ją dodatkowo o ograniczenie endpointu REST API `/wp-json/wp/v2/users` wyłącznie dla użytkowników z uprawnieniem `list_users`.
 - **Sprawdzenie przed i po:**
   - Przed: `curl -s http://localhost:8080 | grep -i generator` zwracał znacznik `<meta name="generator" content="WordPress 7.2">` (obok tagu WooCommerce).
   - Po: znacznik generatora WordPressa zniknął ze źródła HTML i kanałów RSS, a próba logowania na nieistniejący login w `/wp-login.php` zwraca jednolity komunikat `Nieprawidłowe dane logowania.` (bez zdradzania, czy konto istnieje).

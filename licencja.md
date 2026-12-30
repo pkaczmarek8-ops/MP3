@@ -8,6 +8,8 @@
 - **WooCommerce** – autor: Automattic, licencja: GPLv3, źródło: https://wordpress.org/plugins/woocommerce/
 - **Two-Factor** – autor: Plugin Contributors, licencja: GPLv2+, źródło: https://wordpress.org/plugins/two-factor/
 - **Limit Login Attempts Reloaded** – autor: Limit Login Attempts Reloaded, licencja: GPLv2+, źródło: https://wordpress.org/plugins/limit-login-attempts-reloaded/
+- **Complianz | GDPR/CCPA Cookie Consent** – autor: Really Simple Plugins, licencja: GPLv2+, źródło: https://wordpress.org/plugins/complianz-gdpr/
+- **MF Hardening** (własny MU-plugin w `wp-content/mu-plugins/mf-hardening.php`) – autor: własny (Patryk Kaczmarek), licencja: GPLv2+
 - **Contact Form 7** (używana wcześniej w MP1) – autor: Takayuki Miyoshi, licencja: GPLv2+, źródło: https://wordpress.org/plugins/contact-form-7/
 
 ## Czcionki i treści
